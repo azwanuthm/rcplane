@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Panduan Fizik &amp; Reka Bentuk Pesawat RC — Studio CAD</title>
+<style>
+  body { font-family: 'Segoe UI', system-ui, sans-serif; background: #f8fafc; color: #1e293b; margin: 0; padding: 28px 18px; line-height: 1.65; }
+  .wrap { max-width: 860px; margin: 0 auto; background: #fff; border: 1px solid #e2e8f0; border-radius: 16px; padding: 28px 32px; box-shadow: 0 4px 20px rgba(15,23,42,0.06); }
+  h1 { margin: 0 0 6px; font-size: 24px; color: #0f172a; }
+  h2 { font-size: 17px; color: #1d4ed8; margin-top: 26px; border-bottom: 2px solid #dbeafe; padding-bottom: 4px; }
+  .card { background: #f8fafc; border-left: 4px solid #2563eb; padding: 12px 16px; border-radius: 8px; margin: 12px 0; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; margin: 12px 0; }
+  .mini { background: #f1f5f9; border-radius: 10px; padding: 12px; font-size: 13.5px; }
+  code { background: #e2e8f0; padding: 2px 5px; border-radius: 4px; font-size: 12.5px; }
+  a.back { display: inline-block; margin-bottom: 14px; color: #2563eb; font-weight: 600; text-decoration: none; font-size: 14px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="./index.html">&larr; Kembali ke Studio CAD Pesawat RC</a>
+  <h1>Panduan Fizik &amp; Intuisi Reka Bentuk Pesawat RC</h1>
+  <p style="color:#475569;margin-top:0;">Direka untuk pelajar yang bermula dari asas kejuruteraan — memahami hubungan sebenar antara aerodinamik, struktur hibrid (Foamboard / EVA + Rasuk Aluminium / Karbon), dan kestabilan penerbangan.</p>
+
+  <h2>1. Gelung Tertutup Reka Bentuk Pesawat</h2>
+  <div class="card">
+    Setiap keputusan reka bentuk akan memberi kesan berantai: <strong>Menukar rasuk karbon kepada rasuk aluminium</strong> menaikkan kekuatan struktur, tetapi menambah jisim &rarr; menaikkan <em>Wing Loading</em> &rarr; menaikkan kelajuan <em>stall</em> &rarr; dan mengalihkan <strong>Pusat Graviti (CG)</strong>. Gunakan butang <strong>Kunci Rujukan (A)</strong> di panel graf kanan untuk melihat perbezaan ini secara langsung!
+  </div>
+
+  <h2>2. Kestabilan Longitudinal: CG vs Titik Neutral (NP)</h2>
+  <p>Bayangkan pesawat seperti anak panah. <strong>Titik Neutral (NP)</strong> ialah pusat daya aerodinamik gabungan sayap dan ekor. <strong>Pusat Graviti (CG)</strong> ialah titik imbangan jisim keseluruhan pesawat.</p>
+  <div class="grid">
+    <div class="mini"><strong>Static Margin 8% – 18% (Zon Hijau):</strong><br/>CG berada di hadapan NP. Jika angin menolak muncung ke atas, ekor menghasilkan daya pemulih semula jadi. Mudah dikawal oleh pemula.</div>
+    <div class="mini"><strong>Static Margin &lt; 4% (Tail-Heavy / Bahaya):</strong><br/>CG terlalu ke belakang. Pesawat menjadi tidak stabil secara dinamik dan sukar diselamatkan sebaik berlepas. Anjakkan bateri ke hadapan!</div>
+  </div>
+
+  <h2>3. Struktur Hibrid: Mengapa Rasuk (Spar) Sangat Kritikal?</h2>
+  <p>Foamboard dan EVA mempunyai modulus keanjalan <em>E</em> yang sangat rendah (~0.03–0.08 GPa) berbanding Aluminium 6061 (68.9 GPa) atau Karbon (115 GPa). Dalam binaan hibrid, <strong>kulit foam membentuk aerofoil</strong> manakala <strong>rasuk utama menanggung >90% momen lenturan</strong>.</p>
+  <ul>
+    <li><strong>Hukum Kuasa Tiga (<em>I = bh<sup>3</sup>/12</em>):</strong> Meletakkan bar Aluminium 10&times;2 mm secara <em>menegak</em> (h = 10 mm) memberi kekakuan <strong>25 kali ganda lebih tinggi</strong> berbanding meletakkannya secara baring (h = 2 mm)!</li>
+    <li><strong>Kelebihan Biplane + N-Struts:</strong> Dua sayap yang dihubungkan oleh <em>N-struts</em> bertindak seperti rangka kekuda kotak (<em>box truss</em>), mengurangkan momen lenturan pangkal sayap dan membolehkan rentang lebih pendek.</li>
+  </ul>
+
+  <h2>4. Membaca Pelan Potongan Bengkel 2D (Kod Warna)</h2>
+  <ul>
+    <li><strong style="color:#dc2626;">Garis Merah (Full Cut):</strong> Potong tembus sepenuhnya menggunakan pisau kraf tajam (atau <em>laser cutter</em>).</li>
+    <li><strong style="color:#2563eb;">Garis Biru Putus-Putus (Score &amp; Fold):</strong> Kelar lapisan kertas sebelah atas dan teras busa (50%–80% dalam) tanpa memotong kertas bawah, kemudian lipat kemas.</li>
+    <li><strong style="color:#16a34a;">Garis Hijau (Bevel 45&deg;):</strong> Potong serong 45&deg; pada garis engsel <em>aileron, elevator,</em> dan <em>rudder</em> supaya permukaan kawalan dapat bergerak bebas.</li>
+  </ul>
+</div>
+</body>
+</html>

@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Studio CAD Pesawat RC — Aerodinamik, Struktur Hibrid &amp; Pelan 2D</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    html, body { margin: 0; padding: 0; overflow: hidden; background: #f8fafc; font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; color: #0f172a; }
+    #canvas-container { position: fixed; inset: 0; z-index: 0; }
+    .panel-scroll::-webkit-scrollbar { width: 5px; }
+    .panel-scroll::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 999px; }
+    input[type="range"] { accent-color: #2563eb; cursor: pointer; }
+    .callout {
+      position: fixed; pointer-events: none; z-index: 15;
+      transform: translate(-50%, -100%);
+      background: rgba(15, 23, 42, 0.90); color: #f8fafc;
+      font-size: 10.5px; line-height: 1.25; padding: 4px 8px;
+      border-radius: 7px; border: 1px solid rgba(148, 163, 184, 0.35);
+      box-shadow: 0 4px 12px rgba(15,23,42,0.18); white-space: nowrap;
+    }
+    .callout-cg { border-left: 3px solid #f97316; }
+    .callout-np { border-left: 3px solid #06b6d4; }
+    .callout-spar { border-left: 3px solid #10b981; }
+    .callout-thrust { border-left: 3px solid #3b82f6; }
+  </style>
+</head>
+<body>
+  <div id="canvas-container"></div>
+
+  <!-- 3D Floating Callouts -->
+  <div id="callout-cg" class="callout callout-cg hidden"></div>
+  <div id="callout-np" class="callout callout-np hidden"></div>
+  <div id="callout-spar" class="callout callout-spar hidden"></div>
+  <div id="callout-thrust" class="callout callout-thrust hidden"></div>
+
+  <!-- Bar Kamera & Mod Visual Terapung (Atas Tengah) -->
+  <div class="fixed top-3 left-1/2 -translate-x-1/2 z-20 flex flex-col items-center gap-1.5 pointer-events-none">
+    <div class="pointer-events-auto flex items-center gap-1 bg-white/92 backdrop-blur-md px-2.5 py-1.5 rounded-full border border-slate-200/90 shadow-md text-xs font-medium text-slate-700">
+      <button data-view="iso" class="cam-btn px-2.5 py-1 rounded-full hover:bg-slate-100">Isometrik</button>
+      <button data-view="front" class="cam-btn px-2.5 py-1 rounded-full hover:bg-slate-100">Depan</button>
+      <button data-view="side" class="cam-btn px-2.5 py-1 rounded-full hover:bg-slate-100">Sisi</button>
+      <button data-view="top" class="cam-btn px-2.5 py-1 rounded-full hover:bg-slate-100">Atas</button>
+      <button data-view="rear" class="cam-btn px-2.5 py-1 rounded-full hover:bg-slate-100">Belakang</button>
+      <span class="w-px h-4 bg-slate-200 mx-1"></span>
+      <label class="flex items-center gap-1 px-2 py-1 rounded-full hover:bg-slate-100 cursor-pointer select-none">
+        <input id="chk-xray" type="checkbox" class="accent-blue-600" />
+        <span>Lutsinar (X-Ray)</span>
+      </label>
+      <label class="flex items-center gap-1 px-2 py-1 rounded-full hover:bg-slate-100 cursor-pointer select-none">
+        <input id="chk-section" type="checkbox" class="accent-blue-600" />
+        <span>Keratan</span>
+      </label>
+      <span class="w-px h-4 bg-slate-200 mx-1"></span>
+      <a href="./panduan.html" target="_blank" class="px-2.5 py-1 rounded-full text-blue-600 hover:bg-blue-50 font-semibold">Panduan Fizik ↗</a>
+    </div>
+
+    <!-- Sepanduk Amaran Fizik (Hanya muncul bila AMARAN / KRITIKAL) -->
+    <div id="top-alert" class="hidden pointer-events-auto px-3.5 py-1 rounded-full text-[11px] font-bold shadow-sm border"></div>
+  </div>
+
+  <!-- Panel Kawalan Kiri (Kad Terapung Cerah) -->
+  <aside class="fixed top-3 left-3 bottom-3 w-[310px] z-20 bg-white/92 backdrop-blur-md rounded-2xl border border-slate-200/90 shadow-lg flex flex-col overflow-hidden">
+    <!-- Kepala Studio -->
+    <div class="px-4 pt-3.5 pb-2.5 border-b border-slate-100">
+      <div class="flex items-center justify-between">
+        <span class="text-[10px] font-bold tracking-wider text-blue-600 uppercase">RC AERO · STRUKTUR · PELAN 2D</span>
+        <span id="badge-config" class="text-[10px] font-bold bg-slate-900 text-white px-2 py-0.5 rounded-md">HIGH-WING</span>
+      </div>
+      <h1 class="text-[15px] font-extrabold text-slate-900 leading-tight mt-0.5">Studio CAD Pesawat RC</h1>
+      <p class="text-[11px] text-slate-500 mt-0.5">Foamboard / EVA, rasuk hibrid, Prandtl LLT &amp; eksport pelan 1:1</p>
+
+      <!-- 4 Tab Aliran Kerja -->
+      <div class="grid grid-cols-4 gap-1 bg-slate-100 p-1 rounded-xl mt-2.5 text-[11px] font-semibold">
+        <button data-tab="aero" class="tab-btn py-1 rounded-lg bg-white text-blue-600 shadow-sm">1. Aero</button>
+        <button data-tab="struct" class="tab-btn py-1 rounded-lg text-slate-600 hover:text-slate-900">2. Struktur</button>
+        <button data-tab="power" class="tab-btn py-1 rounded-lg text-slate-600 hover:text-slate-900">3. Kuasa</button>
+        <button data-tab="export" class="tab-btn py-1 rounded-lg text-slate-600 hover:text-slate-900">4. Pelan</button>
+      </div>
+    </div>
+
+    <!-- Kandungan Tab Boleh Skrol -->
+    <div class="flex-1 overflow-y-auto panel-scroll px-4 py-3 space-y-3 text-xs">
+
+      <!-- TAB 1: AERODINAMIK & KESTABILAN -->
+      <div id="tab-aero" class="tab-pane space-y-3">
+        <div>
+          <div class="text-[11px] font-bold text-slate-700 uppercase tracking-wide mb-1.5">1. Pratetap Rujukan Bengkel</div>
+          <div id="preset-grid" class="grid grid-cols-2 gap-1.5"></div>
+          <div id="preset-desc" class="mt-2 p-2.5 rounded-xl bg-blue-50/70 border border-blue-100 text-[11px] text-slate-700 leading-snug"></div>
+        </div>
+
+        <div class="space-y-2 pt-1 border-t border-slate-100">
+          <div class="text-[11px] font-bold text-slate-700 uppercase tracking-wide">2. Konfigurasi &amp; Profil Sayap</div>
+          <div>
+            <label class="text-[11px] text-slate-600 font-medium">Susunan Sayap</label>
+            <select id="inp-configType" class="w-full mt-0.5 px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-xs font-medium">
+              <option value="high_wing">High-Wing (Trainer / Stabil)</option>
+              <option value="mid_wing">Mid-Wing (Sport / Seimbang)</option>
+              <option value="low_wing">Low-Wing (Lincah)</option>
+              <option value="biplane">Biplane + N-Struts (Gaya Bengkel)</option>
+            </select>
+          </div>
+          <div>
+            <label class="text-[11px] text-slate-600 font-medium">Profil Aerofoil (Binaan Foamboard/EVA)</label>
+            <select id="inp-airfoilType" class="w-full mt-0.5 px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-xs font-medium"></select>
+          </div>
+
+          <div id="biplane-controls" class="hidden p-2.5 rounded-xl bg-rose-50/60 border border-rose-100 space-y-2">
+            <div class="text-[10.5px] font-bold text-rose-800">Parameter Biplane (Sayap Atas)</div>
+            <div>
+              <div class="flex justify-between text-[11px]"><span>Jarak Tegak (Gap)</span><strong id="val-biplaneGapMm">130 mm</strong></div>
+              <input id="inp-biplaneGapMm" type="range" min="85" max="200" step="5" class="w-full" />
+            </div>
+            <div>
+              <div class="flex justify-between text-[11px]"><span>Anjakan (Stagger)</span><strong id="val-biplaneStaggerMm">15 mm</strong></div>
+              <input id="inp-biplaneStaggerMm" type="range" min="-30" max="50" step="5" class="w-full" />
+            </div>
+          </div>
+        </div>
+
+        <div class="space-y-2 pt-1 border-t border-slate-100">
+          <div class="text-[11px] font-bold text-slate-700 uppercase tracking-wide">3. Geometri Sayap &amp; Ekor (mm)</div>
+          <div>
+            <div class="flex justify-between text-[11px]"><span>Rentang Sayap (Span)</span><strong id="val-spanMm">1020 mm</strong></div>
+            <input id="inp-spanMm" type="range" min="650" max="1650" step="10" class="w-full" />
+          </div>
+          <div>
+            <div class="flex justify-between text-[11px]"><span>Kord Pangkal (Root Chord)</span><strong id="val-rootChordMm">185 mm</strong></div>
+            <input id="inp-rootChordMm" type="range" min="110" max="260" step="5" class="w-full" />
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <div class="flex justify-between text-[10.5px]"><span>Tirus (Taper)</span><strong id="val-taperRatio">1.00</strong></div>
+              <input id="inp-taperRatio" type="range" min="0.55" max="1.0" step="0.02" class="w-full" />
+            </div>
+            <div>
+              <div class="flex justify-between text-[10.5px]"><span>Dihedral</span><strong id="val-dihedralDeg">4.5°</strong></div>
+              <input id="inp-dihedralDeg" type="range" min="0" max="9" step="0.5" class="w-full" />
+            </div>
+          </div>
+          <div>
+            <div class="flex justify-between text-[11px]"><span>Panjang Fiuslaj</span><strong id="val-fuselageLenMm">740 mm</strong></div>
+            <input id="inp-fuselageLenMm" type="range" min="540" max="1050" step="10" class="w-full" />
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <div class="flex justify-between text-[10.5px]"><span>Rentang H-Tail</span><strong id="val-htailSpanMm">360 mm</strong></div>
+              <input id="inp-htailSpanMm" type="range" min="220" max="520" step="10" class="w-full" />
+            </div>
+            <div>
+              <div class="flex justify-between text-[10.5px]"><span>Kord H-Tail</span><strong id="val-htailChordMm">105 mm</strong></div>
+              <input id="inp-htailChordMm" type="range" min="70" max="160" step="5" class="w-full" />
+            </div>
+          </div>
+          <div>
+            <div class="flex justify-between text-[11px]"><span>Kelajuan Jelajah (V<sub>cruise</sub>)</span><strong id="val-cruiseSpeedMs">11.5 m/s</strong></div>
+            <input id="inp-cruiseSpeedMs" type="range" min="7.0" max="20.0" step="0.5" class="w-full" />
+          </div>
+        </div>
+
+        <div class="space-y-1.5 pt-1 border-t border-slate-100">
+          <div class="text-[11px] font-bold text-slate-700 uppercase tracking-wide">Visualisasi 3D</div>
+          <label class="flex items-center gap-2 text-[11px] cursor-pointer"><input id="inp-showColorMap" type="checkbox" class="accent-blue-600" /> Peta Warna Beban Angkat (c<sub>l</sub>)</label>
+          <label class="flex items-center gap-2 text-[11px] cursor-pointer"><input id="inp-showFlow" type="checkbox" class="accent-blue-600" /> Garisan Arus &amp; Pusaran Hujung Sayap</label>
+          <label class="flex items-center gap-2 text-[11px] cursor-pointer"><input id="inp-showCallouts" type="checkbox" class="accent-blue-600" /> Label Terapung 3D (CG, NP, Spar)</label>
+        </div>
+      </div>
+
+      <!-- TAB 2: STRUKTUR & BAHAN HIBRID -->
+      <div id="tab-struct" class="tab-pane hidden space-y-3">
+        <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200 text-[11px] text-slate-600">
+          Gabungkan bahan kulit <strong>Foamboard / EVA</strong> dengan rasuk utama (<strong>Aluminium 6061, Karbon, atau Kayu</strong>). Hidupkan mod <strong>Lutsinar (X-Ray)</strong> di bar atas untuk melihat struktur dalaman.
+        </div>
+
+        <div class="space-y-2">
+          <div>
+            <label class="text-[11px] font-bold text-slate-700">Bahan Kulit &amp; Badan (Skin / Fuselage)</label>
+            <select id="inp-skinMaterial" class="w-full mt-1 px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-xs font-medium"></select>
+            <p id="skin-note" class="text-[10.5px] text-slate-500 mt-1"></p>
+          </div>
+
+          <div class="pt-1 border-t border-slate-100">
+            <label class="text-[11px] font-bold text-slate-700">Rasuk Utama Sayap (Main Spar)</label>
+            <select id="inp-sparMaterial" class="w-full mt-1 px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-xs font-medium"></select>
+            <p id="spar-note" class="text-[10.5px] text-slate-500 mt-1"></p>
+          </div>
+
+          <div class="pt-1 border-t border-slate-100 space-y-2">
+            <div>
+              <div class="flex justify-between text-[11px]"><span>Faktor Beban Manuver (Load Factor)</span><strong id="val-loadFactorG">3.5 g</strong></div>
+              <input id="inp-loadFactorG" type="range" min="2.0" max="6.0" step="0.5" class="w-full" />
+              <div class="flex justify-between text-[9.5px] text-slate-400"><span>2g (Santai)</span><span>3.5g (Latihan)</span><span>6g (Aerobatik)</span></div>
+            </div>
+            <div>
+              <div class="flex justify-between text-[11px]"><span>Bilangan Wing Ribs (Setiap Belah)</span><strong id="val-numRibsPerSide">4 keping</strong></div>
+              <input id="inp-numRibsPerSide" type="range" min="2" max="8" step="1" class="w-full" />
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+              <div>
+                <div class="flex justify-between text-[10.5px]"><span>Lebar Fiuslaj</span><strong id="val-fuselageWidthMm">72 mm</strong></div>
+                <input id="inp-fuselageWidthMm" type="range" min="52" max="110" step="2" class="w-full" />
+              </div>
+              <div>
+                <div class="flex justify-between text-[10.5px]"><span>Tinggi Fiuslaj</span><strong id="val-fuselageHeightMm">82 mm</strong></div>
+                <input id="inp-fuselageHeightMm" type="range" min="60" max="120" step="2" class="w-full" />
+              </div>
+            </div>
+          </div>
+
+          <!-- Ringkasan Rasuk -->
+          <div id="struct-summary-box" class="p-2.5 rounded-xl bg-emerald-50/70 border border-emerald-200 text-[11px] space-y-1"></div>
+        </div>
+      </div>
+
+      <!-- TAB 3: KUASA, ELEKTRONIK & IMBANGAN CG -->
+      <div id="tab-power" class="tab-pane hidden space-y-3">
+        <div class="p-2.5 rounded-xl bg-amber-50/80 border border-amber-200 text-[11px] text-amber-900">
+          <strong>Pelarasan CG Langsung:</strong> Gerakkan <em>slider</em> kedudukan bateri di bawah dan perhatikan titik <strong>CG (Oren)</strong> bergerak relatif kepada <strong>NP (Biru Sian)</strong> pada model 3D.
+        </div>
+
+        <div class="space-y-2">
+          <div>
+            <div class="flex justify-between text-[11px] font-bold text-slate-800">
+              <span>Kedudukan Bateri (Dari Muncung)</span>
+              <strong id="val-batteryPosFrac" class="text-orange-600">19%</strong>
+            </div>
+            <input id="inp-batteryPosFrac" type="range" min="0.06" max="0.48" step="0.01" class="w-full" />
+            <div class="flex justify-between text-[9.5px] text-slate-400"><span>← Muncung (Nose-Heavy)</span><span>Ekor (Tail-Heavy) →</span></div>
+          </div>
+
+          <div>
+            <div class="flex justify-between text-[11px]"><span>Kedudukan Sayap (Wing LE)</span><strong id="val-wingXFrac">26%</strong></div>
+            <input id="inp-wingXFrac" type="range" min="0.18" max="0.38" step="0.01" class="w-full" />
+          </div>
+
+          <div class="pt-1 border-t border-slate-100 space-y-2">
+            <div>
+              <label class="text-[11px] font-medium text-slate-700">Motor Brushless</label>
+              <select id="inp-motorId" class="w-full mt-0.5 px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-xs"></select>
+            </div>
+            <div>
+              <label class="text-[11px] font-medium text-slate-700">Propeller</label>
+              <select id="inp-propId" class="w-full mt-0.5 px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-xs"></select>
+            </div>
+            <div>
+              <label class="text-[11px] font-medium text-slate-700">Bateri LiPo</label>
+              <select id="inp-batteryId" class="w-full mt-0.5 px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-xs"></select>
+            </div>
+            <div>
+              <label class="text-[11px] font-medium text-slate-700">ESC (Pengawal Kelajuan)</label>
+              <select id="inp-escId" class="w-full mt-0.5 px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-xs"></select>
+            </div>
+          </div>
+
+          <!-- Pecahan Bajet Jisim Ringkas -->
+          <div class="pt-1 border-t border-slate-100">
+            <div class="text-[11px] font-bold text-slate-700 mb-1">Bajet Jisim Semasa</div>
+            <div id="mass-mini-list" class="space-y-1 text-[10.5px]"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 4: PELAN POTONGAN 2D & EKSPORT CAD -->
+      <div id="tab-export" class="tab-pane hidden space-y-3">
+        <div class="space-y-1.5">
+          <div class="text-[11px] font-bold text-slate-700 uppercase tracking-wide">1. Pelan Potongan Bengkel 2D (Skala 1:1)</div>
+          <p class="text-[11px] text-slate-500">Lengkap dengan kod warna <strong>Merah (Cut)</strong>, <strong>Biru Putus (Score &amp; Fold)</strong>, <strong>Hijau (Bevel 45°)</strong> serta lubang slot rasuk pada setiap <em>wing rib</em>.</p>
+          <button id="btn-export-svg" class="w-full py-2 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-sm transition">
+            Muat Turun Pelan 2D (.SVG 1:1 / Laser)
+          </button>
+          <button id="btn-export-a4" class="w-full py-2 px-3 rounded-xl bg-teal-600 hover:bg-teal-700 text-white font-bold text-xs shadow-sm transition">
+            Buka Pelan Cetak Berjubin A4 (1:1)
+          </button>
+        </div>
+
+        <div class="space-y-1.5 pt-2 border-t border-slate-100">
+          <div class="text-[11px] font-bold text-slate-700 uppercase tracking-wide">2. Laporan Pembelajaran Kendiri</div>
+          <button id="btn-export-report" class="w-full py-2 px-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs shadow-sm transition">
+            Jana Laporan Kejuruteraan (.html / PDF)
+          </button>
+        </div>
+
+        <div class="space-y-1.5 pt-2 border-t border-slate-100">
+          <div class="text-[11px] font-bold text-slate-700 uppercase tracking-wide">3. Eksport CAD 3D (CFD / FEA / 3D Print)</div>
+          <div class="grid grid-cols-2 gap-1.5">
+            <button id="btn-step-wing" class="py-2 px-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-[11px] shadow-sm transition">
+              STEP: Sayap+Spar
+            </button>
+            <button id="btn-step-full" class="py-2 px-2 rounded-xl bg-violet-600 hover:bg-violet-700 text-white font-bold text-[11px] shadow-sm transition">
+              STEP: Pesawat Penuh
+            </button>
+          </div>
+          <button id="btn-export-stl" class="w-full py-1.5 px-3 rounded-xl bg-slate-800 hover:bg-slate-900 text-white font-semibold text-[11px] transition">
+            Eksport Mesh 3D Pantas (.STL)
+          </button>
+          <div id="cad-status" class="hidden text-[10.5px] text-indigo-700 bg-indigo-50 border border-indigo-200 rounded-lg px-2.5 py-1.5"></div>
+        </div>
+      </div>
+
+      <!-- Kad Diagnostik Status di Bawah Panel Kiri -->
+      <div id="diag-box" class="p-2.5 rounded-xl border text-[11px] leading-snug"></div>
+    </div>
+  </aside>
+
+  <!-- Panel Kanan Atas: Graf 2D & Kunci Rujukan (A) -->
+  <section class="fixed top-3 right-3 w-[305px] z-20 bg-white/92 backdrop-blur-md rounded-2xl border border-slate-200/90 shadow-lg p-3 space-y-1.5">
+    <div class="flex items-center justify-between">
+      <div class="text-xs font-extrabold text-slate-800">Analisis 2D: Aero &amp; Struktur</div>
+      <button id="btn-lock-ref" class="px-2.5 py-1 rounded-lg bg-purple-600 hover:bg-purple-700 text-white text-[10.5px] font-bold shadow-sm transition">
+        Kunci Rujukan (A)
+      </button>
+    </div>
+    <div id="ref-legend" class="hidden text-[10px] text-purple-700 bg-purple-50 px-2 py-0.5 rounded flex justify-between items-center">
+      <span>--- Garis Putus: Rujukan (A)</span>
+      <button id="btn-clear-ref" class="underline font-bold">Padam</button>
+    </div>
+    <svg id="svg-airfoil" viewBox="0 0 280 76" class="w-full h-[72px]"></svg>
+    <svg id="svg-lift" viewBox="0 0 280 92" class="w-full h-[88px]"></svg>
+    <svg id="svg-moment" viewBox="0 0 280 96" class="w-full h-[92px]"></svg>
+  </section>
+
+  <!-- Panel Kanan Bawah: Kad Telemetri Gelap (Gaya Siri Studio Anda) -->
+  <section class="fixed bottom-3 right-3 w-[305px] z-20 bg-slate-900/95 backdrop-blur-md text-slate-100 rounded-2xl border border-slate-700/80 shadow-xl p-3.5 text-[11.5px]">
+    <div class="flex items-center justify-between border-b border-slate-700/80 pb-2 mb-2">
+      <span class="font-bold text-slate-200 tracking-wide">Telemetri Aero &amp; Struktur</span>
+      <span id="tele-badge" class="px-2 py-0.5 rounded-md text-[10px] font-extrabold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">SEIMBANG</span>
+    </div>
+    <div id="tele-rows" class="space-y-1 font-mono text-[11px]"></div>
+  </section>
+
+  <script type="module" src="./main.js"></script>
+</body>
+</html>
